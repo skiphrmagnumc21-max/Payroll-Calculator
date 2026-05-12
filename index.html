@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Online Salary Breakup Calculator</title>
+<style>
+:root {
+    --bg-color: linear-gradient(135deg, #e0eafc 0%, #cfdef3 100%);
+    --card-bg: rgba(255, 255, 255, 0.9);
+    --text-color: #333;
+    --table-border: #bdc3c7;
+    --input-bg: #ffffff;
+    --header-bg: #1a5276;
+    --accent-color: #2980b9;
+}
+
+body.dark-mode {
+    --bg-color: linear-gradient(135deg, #1a1c2c 0%, #42194e 100%);
+    --card-bg: rgba(30, 30, 30, 0.95);
+    --text-color: #ecf0f1;
+    --table-border: #444;
+    --input-bg: #2c3e50;
+    --header-bg: #000000;
+    --accent-color: #3498db;
+}
+
+body { 
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+    background: var(--bg-color); 
+    background-attachment: fixed;
+    color: var(--text-color); 
+    padding: 20px; 
+    margin: 0; 
+    transition: 0.3s; 
+}
+
+h1 { text-align: center; font-size: 32px; margin-bottom: 25px; text-shadow: 1px 1px 2px rgba(0,0,0,0.1); }
+.main { max-width: 850px; margin: auto; }
+
+.theme-toggle {
+    position: fixed; top: 20px; right: 20px; cursor: pointer;
+    background: var(--card-bg); padding: 12px; border-radius: 50%;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.3); font-size: 20px; z-index: 1000;
+}
+
+.mini-controls { 
+    background: var(--card-bg); padding: 15px; margin-bottom: 20px; 
+    border-radius: 12px; display: flex; justify-content: space-around; 
+    align-items: center; flex-wrap: wrap; border: 1px solid var(--table-border);
+}
+
+.control-item { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+
+.top-table, .salary-table { 
+    width: 100%; border-collapse: collapse; background: var(--card-bg); 
+    border-radius: 12px; overflow: hidden; box-shadow: 0 8px 32px rgba(0,0,0,0.1); 
+}
+
+.top-table th, .salary-table th { background: var(--header-bg); color: white; padding: 15px; border: 1px solid var(--table-border); }
+.top-table td, .salary-table td { padding: 12px; border: 1px solid var(--table-border); font-size: 15px; }
+
+.input-box { width: 100%; padding: 10px; border: 1px solid var(--table-border); border-radius: 6px; background: var(--input-bg); color: var(--text-color); }
+.small-select { padding: 6px; border-radius: 6px; border: 1px solid var(--table-border); background: var(--input-bg); color: var(--text-color); }
+.percent { width: 60px; padding: 6px; text-align: center; background: var(--input-bg); color: var(--text-color); border: 1px solid var(--table-border); border-radius: 4px; }
+
+.amount-display { 
+    background: var(--card-bg); padding: 20px; margin: 20px 0; 
+    text-align: center; border-radius: 12px; border: 1px solid var(--accent-color);
+}
+.amount-display h2 { margin: 0; color: var(--accent-color); font-size: 28px; }
+
+.section { background: rgba(26, 82, 118, 0.15); font-weight: bold; text-align: center; }
+.total { font-weight: bold; background: rgba(0, 0, 0, 0.05); }
+
+/* Buttons Section */
+.btn-container { display: flex; gap: 10px; justify-content: center; margin: 30px 0; }
+.reset-btn { 
+    width: 180px; padding: 12px; background: #2e7d32; color: white; 
+    font-size: 16px; border: none; border-radius: 8px; cursor: pointer; 
+    transition: 0.3s; font-weight: bold; box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+}
+.reset-btn:hover { opacity: 0.9; transform: translateY(-2px); }
+
+.footer { text-align: center; margin-top: 40px; padding: 20px; font-size: 14px; color: var(--text-color); opacity: 0.8; }
+
+/* Switch Styling */
+.switch { position: relative; display: inline-block; width: 34px; height: 18px; }
+.switch input { opacity: 0; width: 0; height: 0; }
+.slider-round { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 20px; }
+.slider-round:before { position: absolute; content: ""; height: 12px; width: 12px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
+input:checked + .slider-round { background-color: #2196F3; }
+input:checked + .slider-round:before { transform: translateX(16px); }
+
+/* PRINT SETTINGS - Sirf Salary Table dikhegi */
+@media print { 
+    .btn-container, .theme-toggle, .mini-controls, .top-table, .amount-display, h1, .footer { 
+        display: none !important; 
+    }
+    body { background: white !important; padding: 0; color: black !important; }
+    .main { max-width: 100%; margin: 0; }
+    .salary-table { box-shadow: none; border: 1px solid #000 !important; width: 100%; border-radius: 0; }
+    .salary-table th { background: #eee !important; color: #000 !important; border: 1px solid #000 !important; }
+    .salary-table td { border: 1px solid #000 !important; color: black !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="theme-toggle" onclick="toggleDarkMode()">🌓</div>
+
+<h1>Salary Breakup Calculator</h1>
+
+<div class="main">
+
+    <div class="mini-controls">
+        <div class="control-item">
+            <strong>PF Ceiling:</strong>
+            <label class="switch">
+              <input type="checkbox" id="pfCeiling" onchange="updateSalary()">
+              <span class="slider-round"></span>
+            </label>
+            <span id="ceilingStatus" style="font-weight:bold; color:#2196F3;">Off</span>
+        </div>
+        
+        <div class="control-item">
+            <strong>State:</strong>
+            <select id="stateSelect" class="small-select" onchange="updateSalary()">
+                <option value="none">No PT</option>
+                <option value="maharashtra">Maharashtra</option>
+                <option value="karnataka">Karnataka</option>
+                <option value="tamilnadu">Tamil Nadu</option>
+                <option value="westbengal">West Bengal</option>
+                <option value="telangana">Telangana</option>
+                <option value="gujarat">Gujarat</option>
+                <option value="madhyapradesh">Madhya Pradesh</option>
+            </select>
+        </div>
+    </div>
+
+    <table class="top-table">
+        <tr><th colspan="2">Input Values</th></tr>
+        <tr>
+            <td>Calculation Type</td>
+            <td>
+                <select id="calcType" class="input-box" onchange="updateSalary()">
+                    <option value="gross">Gross Salary</option>
+                    <option value="ctc">CTC</option>
+                </select>
+            </td>
+        </tr>
+        <tr>
+            <td>Salary Amount</td>
+            <td><input type="number" id="ctcInput" class="input-box" placeholder="Enter Amount" oninput="updateSalary()"></td>
+        </tr>
+        <tr><td>Basic %</td><td><input type="number" id="basicPercent" class="percent" value="50" onchange="updateSalary()"> %</td></tr>
+        <tr><td>HRA %</td><td><input type="number" id="hraPercent" class="percent" value="40" onchange="updateSalary()"> %</td></tr>
+        <tr><td>Special Allowance %</td><td><input type="number" id="specialPercent" class="percent" value="20" onchange="updateSalary()"> %</td></tr>
+        <tr><td>Travel Allowance %</td><td><input type="number" id="travelPercent" class="percent" value="5" onchange="updateSalary()"> %</td></tr>
+        <tr><td>Medical Allowance %</td><td><input type="number" id="medicalPercent" class="percent" value="5" onchange="updateSalary()"> %</td></tr>
+    </table>
+
+    <div class="amount-display">
+        <h2>₹<span id="displayAmount">0</span></h2>
+        <small>Total Salary Amount</small>
+    </div>
+
+    <table class="salary-table">
+        <thead>
+            <tr><th>Components</th><th>Monthly Amount</th></tr>
+        </thead>
+        <tbody id="result"></tbody>
+    </table>
+
+    <div class="btn-container">
+        <button class="reset-btn" onclick="location.reload()">Reset All</button>
+        <button class="reset-btn" style="background: #1a5276;" onclick="window.print()">Print Salary Slip</button>
+    </div>
+
+    <div class="footer">
+        &copy; 2026 | Designed by <strong>SWADEEP</strong> | All Rights Reserved
+    </div>
+</div>
+
+<script>
+function toggleDarkMode() {
+    document.body.classList.toggle('dark-mode');
+}
+
+function updateSalary(){
+    let type = document.getElementById("calcType").value;
+    let inputVal = parseFloat(document.getElementById("ctcInput").value) || 0;
+    let isCeilingOn = document.getElementById("pfCeiling").checked;
+    let state = document.getElementById("stateSelect").value;
+    
+    document.getElementById("ceilingStatus").innerText = isCeilingOn ? "On" : "Off";
+    document.getElementById("displayAmount").innerText = inputVal.toLocaleString('en-IN');
+
+    let gross = (type === "gross") ? inputVal : (inputVal / 1.0585); 
+
+    let basic = gross * (parseFloat(document.getElementById("basicPercent").value) / 100);
+    let hra = basic * (parseFloat(document.getElementById("hraPercent").value) / 100);
+    let special = gross * (parseFloat(document.getElementById("specialPercent").value) / 100);
+    let travel = gross * (parseFloat(document.getElementById("travelPercent").value) / 100);
+    let medical = gross * (parseFloat(document.getElementById("medicalPercent").value) / 100);
+
+    let pfBasis = isCeilingOn ? (basic > 15000 ? 15000 : basic) : basic;
+    let pfEmployee = (gross > 0 && (isCeilingOn || basic <= 15000)) ? (pfBasis * 0.12) : 0;
+    let pfEmployer = (gross > 0 && (isCeilingOn || basic <= 15000)) ? (pfBasis * 0.13) : 0;
+
+    let esicEmployee = (gross <= 21000 && gross > 0) ? (gross * 0.0075) : 0;
+    let esicEmployer = (gross <= 21000 && gross > 0) ? (gross * 0.0325) : 0;
+
+    let pt = 0;
+    if (gross > 0) {
+        if (state === "maharashtra") pt = (gross > 10000) ? 200 : 0;
+        else if (state === "karnataka") pt = (gross > 15000) ? 200 : 0;
+        else if (state === "tamilnadu") pt = (gross > 12000) ? 200 : 0;
+        else if (state === "westbengal") pt = (gross > 15000) ? 200 : 0;
+        else if (state === "telangana") pt = (gross > 15000) ? 200 : 0;
+        else if (state === "gujarat") pt = (gross > 12000) ? 200 : 0;
+        else if (state === "madhyapradesh") pt = (gross > 18000) ? 208 : 0;
+    }
+
+    let deductions = pfEmployee + esicEmployee + pt;
+    let netPay = gross - deductions;
+    let totalCTC = gross + pfEmployer + esicEmployer;
+
+    document.getElementById("result").innerHTML = `
+        <tr class="section"><td colspan="2">EARNINGS</td></tr>
+        <tr><td>Basic Salary</td><td>₹${basic.toFixed(2)}</td></tr>
+        <tr><td>HRA</td><td>₹${hra.toFixed(2)}</td></tr>
+        <tr><td>Special Allowance</td><td>₹${special.toFixed(2)}</td></tr>
+        <tr><td>Travel Allowance</td><td>₹${travel.toFixed(2)}</td></tr>
+        <tr><td>Medical Allowance</td><td>₹${medical.toFixed(2)}</td></tr>
+        <tr class="total"><td>Total Monthly Gross</td><td>₹${gross.toFixed(2)}</td></tr>
+        
+        <tr class="section"><td colspan="2">DEDUCTIONS (Employee)</td></tr>
+        <tr><td>PF Employee (12%) ${isCeilingOn && basic > 15000 ? '(Capped)' : ''}</td><td>₹${pfEmployee.toFixed(2)}</td></tr>
+        <tr><td>ESIC Employee (0.75%)</td><td>₹${esicEmployee.toFixed(2)}</td></tr>
+        <tr><td>Professional Tax (PT)</td><td>₹${pt.toFixed(2)}</td></tr>
+        <tr class="total" style="background:rgba(46, 125, 50, 0.15);"><td>Net In-Hand Salary</td><td>₹${netPay.toFixed(2)}</td></tr>
+        
+        <tr class="section"><td colspan="2">COMPANY COST (Employer)</td></tr>
+        <tr><td>Employer PF (13%)</td><td>₹${pfEmployer.toFixed(2)}</td></tr>
+        <tr><td>Employer ESIC (3.25%)</td><td>₹${esicEmployer.toFixed(2)}</td></tr>
+        <tr class="total" style="background:rgba(255, 152, 0, 0.15);"><td>Total Monthly CTC</td><td>₹${totalCTC.toFixed(2)}</td></tr>
+    `;
+}
+</script>
+
+</body>
+</html>
